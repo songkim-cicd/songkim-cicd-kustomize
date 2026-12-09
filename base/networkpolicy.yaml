@@ -1,0 +1,22 @@
+# Who may talk to cicd:
+#   - pipeline pods (same namespace): git clone, push images, job logs
+#   - the nodes: containerd pulling images through the ClusterIP
+#   - kubectl port-forward goes through the kubelet into the pod and is not filtered here
+# Pods in other namespaces (your apps) can't reach the UI, API, git or registry.
+# Needs a CNI that enforces NetworkPolicy (k3s built-in, Calico, Cilium, ...).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cicd
+  namespace: cicd
+spec:
+  podSelector:
+    matchLabels: {app: cicd}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector: {}            # pipeline pods in the cicd namespace
+    - ipBlock:
+        cidr: 192.168.0.0/16     # NODE_CIDR: EDIT to the network your nodes are in. Must not cover the pod CIDR.
+    ports:
+    - {port: 8080, protocol: TCP}

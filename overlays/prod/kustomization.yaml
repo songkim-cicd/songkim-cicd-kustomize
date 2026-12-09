@@ -1,0 +1,32 @@
+# Production install: kubectl apply -k overlays/prod
+#
+# Before the first apply:
+#   1. cp cicd.env.example cicd.env  and put a long random CICD_TOKEN in it (cicd.env is git-ignored)
+#   2. images: where you pushed the songkim-cicd image
+#   3. clusterIP / registry_host: a free address in your service CIDR (k3s 10.43.0.0/16, kubeadm 10.96.0.0/12)
+#   4. NetworkPolicy NODE_CIDR: the network your nodes are in
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: songkim-cicd
+    newName: ghcr.io/songkim-cicd/songkim-cicd-core
+    newTag: "0.1.0"
+secretGenerator:
+  - name: cicd-env
+    namespace: cicd
+    envs: [cicd.env]
+generatorOptions:
+  disableNameSuffixHash: true
+patches:
+  - target: {kind: Service, name: cicd}
+    patch: |
+      - op: replace
+        path: /spec/clusterIP
+        value: 10.43.0.50
+  - target: {kind: NetworkPolicy, name: cicd}
+    patch: |
+      - op: replace
+        path: /spec/ingress/0/from/1/ipBlock/cidr
+        value: 192.168.0.0/16

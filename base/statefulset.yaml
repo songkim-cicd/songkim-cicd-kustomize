@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cicd
+  namespace: cicd
+spec:
+  serviceName: cicd
+  replicas: 1
+  selector:
+    matchLabels: {app: cicd}
+  template:
+    metadata:
+      labels: {app: cicd}
+      annotations:
+        # bump to restart after editing the ConfigMap
+        cicd/config-rev: "1"
+    spec:
+      serviceAccountName: cicd
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+      - name: cicd
+        image: songkim-cicd          # set in overlays/*/kustomization.yaml (images:)
+        envFrom:
+        - secretRef: {name: cicd-env}
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet: {path: /healthz, port: 8080}
+        resources:
+          requests: {cpu: 20m, memory: 32Mi}
+          limits: {memory: 512Mi}
+        volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: config, mountPath: /etc/cicd}
+      volumes:
+      - name: config
+        configMap: {name: cicd-config}
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 20Gi

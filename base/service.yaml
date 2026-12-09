@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cicd
+  namespace: cicd
+spec:
+  type: ClusterIP
+  clusterIP: 10.43.0.50      # fixed, so nodes can pull from it (must be inside your service CIDR)
+  selector: {app: cicd}
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
