@@ -12,7 +12,7 @@ resources:
 images:
   - name: songkim-cicd
     newName: docker.io/kimc1992/songkim-cicd
-    newTag: "v18"
+    newTag: "0.1.0"
 secretGenerator:
   - name: cicd-env
     namespace: cicd
